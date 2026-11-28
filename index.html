@@ -2824,7 +2824,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
     '.wm-pop{position:absolute;bottom:62px;left:0;transform:translateX(-50%);background:#fff;color:#17211d;border-radius:12px;padding:8px 12px;min-width:150px;max-width:240px;box-shadow:0 4px 16px #0003;direction:rtl;text-align:start;z-index:5}',
     '.wm-pop:after{content:"";position:absolute;bottom:-6px;left:50%;margin-left:-6px;width:12px;height:12px;background:#fff;transform:rotate(45deg)}',
     '.wm-pop b{display:block;font-size:14px}.wm-pop span{display:block;font-size:12px;color:#6b7772;margin-top:2px}',
-    '.wm-me{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px #2563eb33}',
+    '.wm-mk.cr .pin{left:-22px;top:-22px}.wm-cr{width:44px;height:44px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 0 0 6px #16a34a40,0 3px 6px #0005;display:flex;align-items:center;justify-content:center;animation:wtp 1.6s infinite}.wm-me{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px #2563eb33}',
     '.wm-ctl{position:absolute;left:12px;display:flex;flex-direction:column;gap:12px;z-index:6}',
     '.wm-ctl button,.wm-zm button{width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:' + GREEN + ';box-shadow:0 2px 8px #0003;display:flex;align-items:center;justify-content:center;padding:0;font-size:22px;font-weight:700}',
     '.wm-zm{position:absolute;right:12px;display:flex;flex-direction:column;gap:8px;z-index:6}',
@@ -3083,6 +3083,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
   var clampLat = function (v) { return Math.max(-84, Math.min(84, v)); };
 
   function pinSvg(kind, num) {
+    if (kind === 'courier') return h('div', { className: 'pin wm-cr' }, ico(I.bike, 24, { strokeWidth: 2.2, stroke: '#fff' }));
     var col = kind === 'shop' ? '#f59e0b' : '#e53935', dark = kind === 'shop' ? '#d97706' : '#b71c1c';
     var glyph = kind === 'shop'
       ? [h('path', { key: 1, d: 'M16 9v5a2 2 0 0 0 4 0V9M18 14v10', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round', fill: 'none' }),
@@ -3193,7 +3194,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
     }
     var mks = (p.markers || []).filter(hasLL).map(function (m) {
       var o = toXY(Number(m.lat), Number(m.lng)), open = sel[0] === m.id;
-      return h('div', { key: m.id, className: 'wm-mk', style: { left: o.x, top: o.y, zIndex: open ? 9 : Math.round(o.y) },
+      return h('div', { key: m.id, className: 'wm-mk' + (m.kind === 'courier' ? ' cr' : ''), style: { left: o.x, top: o.y, zIndex: open ? 9 : Math.round(o.y) },
         onPointerDown: function (e) { e.stopPropagation(); }, onClick: function (e) { e.stopPropagation(); sel[1](open ? null : m.id); } },
         pinSvg(m.kind, m.num),
         m.label ? h('div', { className: 'wm-lb' }, m.label) : null,
@@ -3436,7 +3437,23 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
           map[0] ? h(MiniMap, { o: o, shop: p.shop }) : null));
   }
 
-  function CourierTasks(p) {
+  function LocPush() {
+    var X = R(), a = app(), me = a.me, orders = a.orders || [];
+    var act = !!me && orders.some(function (o) { return ['accepted', 'picked_up', 'on_the_way'].indexOf(o.status) >= 0; });
+    X.useEffect(function () {
+      if (!act || !navigator.geolocation) return;
+      var last = 0, id = null, dead = false;
+      function ok(pos) {
+        var n = Date.now(); if (dead || n - last < 8000) return; last = n;
+        var c = pos.coords; WS.rpc('courier_push_location', { p_lat: c.latitude, p_lng: c.longitude, p_heading: c.heading == null || isNaN(c.heading) ? null : c.heading, p_speed: c.speed == null || isNaN(c.speed) ? null : c.speed }).catch(function () {});
+      }
+      try { id = navigator.geolocation.watchPosition(ok, function () {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }); } catch (e) {}
+      return function () { dead = true; if (id != null) navigator.geolocation.clearWatch(id); };
+    }, [act]);
+    return null;
+  }
+  function CourierTasks(p) { return h(Fr(), null, h(CourierTasks0, p), h(LocPush)); }
+  function CourierTasks0(p) {
     var a = app(), me = a.me, orders = a.orders || [], shops = a.shops || [], view = (p && p.view) || 'tasks';
     if (view === 'tasks') return h(CourierHome);
     var shopOf = function (o) { return shops.filter(function (x) { return x.id === o.shopId; })[0]; };
@@ -3736,19 +3753,33 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
   /* ------------------------- الزبون: بانر «طلبك قيد التوصيل» + تتبع ------------------------- */
   function TrackModal(p) {
     var a = app(), o = p.order, shop = (a.shops || []).filter(function (x) { return x.id === o.shopId; })[0];
-    var om = useOrderMap(o, shop), lay = R().useState('std');
+    var om = useOrderMap(o, shop), lay = R().useState('std'), X2 = R(), lv = X2.useState(null);
+    X2.useEffect(function () {
+      var dead = false, t = null;
+      function tick() {
+        if (dead) return;
+        if (document.hidden) { t = setTimeout(tick, 8000); return; }
+        WS.rpc('order_courier_location', { p_order: o.uid }).then(function (r) { if (!dead) lv[1](r && r.live ? r : null); }).catch(function () {}).then(function () { if (!dead) t = setTimeout(tick, 8000); });
+      }
+      tick();
+      return function () { dead = true; clearTimeout(t); };
+    }, [o.uid]);
+    var live = lv[0], cl = live ? { lat: live.lat, lng: live.lng } : null;
+    var mk2 = om.markers.slice(), pts2 = om.pts.slice();
+    if (cl) { mk2.push({ id: 'courier', kind: 'courier', lat: cl.lat, lng: cl.lng, label: 'الكابتن' }); }
+    var kmL = cl && om.c ? (function () { var R6 = 6371, d2r = Math.PI / 180, dl = (om.c.lat - cl.lat) * d2r, dn = (om.c.lng - cl.lng) * d2r, q = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(cl.lat * d2r) * Math.cos(om.c.lat * d2r) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R6 * Math.asin(Math.sqrt(q)) * 1.3; })() : null;
     var ST = [['new', 'جديد'], ['accepted', 'مقبول'], ['picked_up', 'تم الاستلام'], ['on_the_way', 'بالطريق'], ['delivered', 'تم التسليم']];
     var at = ST.map(function (x) { return x[0]; }).indexOf(o.status);
     return h('div', { className: 'wc-lm' },
       h('header', null, h('b', null, 'تتبع الطلب ' + o.id), h('button', { className: 'back', onClick: p.onClose }, 'إغلاق ✕')),
       h('div', { className: 'wt-steps' }, ST.map(function (x, i) { return h('div', { key: x[0], className: i <= at ? 'on' : '' }, (i <= at ? '● ' : '○ ') + x[1]); })),
       om.pts.length
-        ? h(WMap, { layer: lay[0], markers: om.markers, route: om.rt ? om.rt.pts : null, routeDash: om.rt && !om.rt.ok, zoomTop: 12,
+        ? h(WMap, { layer: lay[0], markers: mk2, route: om.rt ? om.rt.pts : null, routeDash: om.rt && !om.rt.ok, zoomTop: 12,
           fit: { key: om.pts.map(function (q) { return q.lat + ',' + q.lng; }).join(';'), pts: om.pts, pad: { t: 60, b: 50, l: 40, r: 56 } } })
         : h('div', { className: 'wc-msg', style: { margin: 12 } }, 'لا تتوفر إحداثيات لعرض الخريطة لهذا الطلب.'),
       h('div', { className: 'wc-bot' },
         h('div', { className: 'bold' }, (shop ? shop.name : 'المتجر') + '  ←  ' + (o.address || 'عنوانك')),
-        h('div', { className: 'small muted', style: { marginTop: 4 } }, '1 المتجر · 2 عنوانك. الخريطة تعرض مسار التوصيل.')));
+        h('div', { className: 'small muted', style: { marginTop: 4 } }, live ? ('🟢 الكابتن يتحرك مباشرة' + (kmL != null ? ' · يبعد تقريباً ' + (kmL < 1 ? Math.max(50, Math.round(kmL * 1000 / 50) * 50) + ' م' : kmL.toFixed(1) + ' كم') + ' · ~' + Math.max(1, Math.round(kmL / 0.4)) + ' دقيقة' : '')) : '1 المتجر · 2 عنوانك. موقع الكابتن المباشر يظهر عند توفره.')));
   }
   function TrackBanner(p) {
     var X = R(), a = app(), o = p.order, open = X.useState(false);
