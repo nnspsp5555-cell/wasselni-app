@@ -4672,7 +4672,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
     document.body.appendChild(ov);
   }
   function wSplash(w) {
-    wpop('wlp-sp', '<div class="wlp-rb">عروض افتتاح وصلّني</div><div class="wlp-two"><div><small>خصم أول طلب</small><b>' + num(w.first) + '</b><small>د.ع</small></div><div><small>خصم ثاني طلب</small><b>' + num(w.second) + '</b><small>د.ع</small></div></div><div class="wlp-cta">اطلب الآن واستمتع بالخصم</div><div class="wlp-lg">وصّلني<small>Wasselni · من أهلنا ولأهلنا ❤</small></div><button class="wlp-x" data-x="1">ابدأ الطلب</button>');
+    wpop('wlp-sp', '<div class="wlp-rb">عروض افتتاح وصلّني</div><div class="wlp-two"><div><small>خصم أول طلب</small><b>' + num(w.first) + '</b><small>د.ع</small></div><div><small>خصم ثاني طلب</small><b>' + num(w.second) + '</b><small>د.ع</small></div></div><div class="wlp-cta">اطلب الآن واستمتع بالخصم' + (Number(w.min) > 0 ? '<div style="font-size:13px;font-weight:600;margin-top:4px">للطلبات من ' + num(w.min) + ' د.ع فما فوق</div>' : '') + '</div><div class="wlp-lg">وصّلني<small>Wasselni · من أهلنا ولأهلنا ❤</small></div><button class="wlp-x" data-x="1">ابدأ الطلب</button>');
   }
   function wNone(w) {
     wpop('', '<div class="wlp-inf">i</div><div class="wlp-t r">لا يوجد خصومات حالياً</div><div style="line-height:2;color:#444">لقد استخدمت العرضين:<br>خصم أول طلب (' + num(w.first) + ' د.ع)<br>وخصم ثاني طلب (' + num(w.second) + ' د.ع)<br><span style="color:#d4351c">❤</span> شكراً لاستخدامك عروض وصّلني</div><button class="wlp-go" style="margin-top:14px" data-x="1">حسناً</button>');
@@ -4712,7 +4712,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
     if (!w) return null;
     var used = cnt >= 2;
     return h('button', { type: 'button', className: 'wb-ban' + (used ? ' off' : ''), onClick: function () { wcss(); used ? wNone(w) : wSplash(w); } },
-      h('b', null, 'عروض افتتاح وصلّني'), h('span', null, 'خصم أول طلب ' + money(w.first) + ' · خصم ثاني طلب ' + money(w.second)), h('i', null, '🎁'));
+      h('b', null, 'عروض افتتاح وصلّني'), h('span', null, 'خصم أول طلب ' + money(w.first) + ' · خصم ثاني طلب ' + money(w.second) + (Number(w.min) > 0 ? ' (للطلبات من ' + money(w.min) + ' فما فوق)' : '')), h('i', null, '🎁'));
   }
   WS.WelcomeBanner = WelcomeBanner;
   function WelcomeNote(p) {
@@ -4732,18 +4732,20 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
     if (amt <= 0 && ck[0]) { W.amt = 0; W.sel = false; return null; }
     if (kind == null) return null;
     wcss();
-    W.amt = amt;
-    var sel = !!W.sel && !p.promo, tot = Number(p.total) || 0, d = Math.min(amt, Math.max(0, tot)), fin = Math.max(0, tot - d);
-    function toggle() { if (p.promo) return; W.sel = !W.sel; wEmit(); }
+    var low = Number(w.min) > 0 && (Number(p.sub) || 0) < Number(w.min);
+    W.amt = low ? 0 : amt; if (low) W.sel = false;
+    var sel = !!W.sel && !p.promo && !low, tot = Number(p.total) || 0, d = Math.min(amt, Math.max(0, tot)), fin = Math.max(0, tot - d);
+    function toggle() { if (p.promo || low) return; W.sel = !W.sel; wEmit(); }
     function tile(i, lb, v) {
       var mine = kind === i, on = mine && sel;
-      return h('div', { className: (on ? 'on' : mine ? '' : 'used'), style: mine && !p.promo ? { cursor: 'pointer' } : null, onClick: mine ? toggle : undefined },
+      return h('div', { className: (on ? 'on' : mine ? '' : 'used'), style: mine && !p.promo && !low ? { cursor: 'pointer' } : null, onClick: mine ? toggle : undefined },
         h('small', null, lb), h('b', null, money(v)), h('em', null, on ? '✓' : ''));
     }
     return h('div', { className: 'wc-off' },
       h('h4', null, h('span', null, 'عروضك وخصوماتك'), h('span', null, '🎁')),
       h('div', { className: 'wc-tl' }, tile(1, 'خصم ثاني طلب', w.second), tile(0, 'خصم أول طلب', w.first)),
       p.promo ? h('div', { className: 'wc-nt' }, 'الخصم لا يُطبَّق مع المنتجات المخفّضة.')
+        : low ? h('div', { className: 'wc-nt' }, 'يُطبَّق الخصم على الطلبات من ' + money(w.min) + ' فما فوق. أضف منتجات بقيمة ' + money(Number(w.min) - (Number(p.sub) || 0)) + ' ليتفعّل.')
         : h(Fr(), null,
           h('div', { className: 'wc-nt' }, sel ? '★ تم اختيار الخصم، سيُخصم من قيمة طلبك' : 'اضغط على الخصم إذا تريد تستخدمه (اختياري)'),
           sel ? h(Fr(), null,
