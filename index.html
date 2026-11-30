@@ -1668,6 +1668,7 @@
     }
 
     return h(Fr(), null, hero,
+      WS.WelcomeBanner ? h(WS.WelcomeBanner) : null,
       banners.length ? h(BannerSlider, { list: banners, go: go, products: st.products }) : null, searchBox,
       cats.length ? h(Fr(), null, h('div', { className: 'wl-sec' }, h('h3', null, 'التصنيفات'), h('button', { onClick: function () { goTab('categories'); } }, 'عرض الكل')),
         h('div', { className: 'wl-catrow' }, cats.map(function (c) {
@@ -4727,7 +4728,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
     }, [!!w, p.phone, p.lat, p.lng, p.address]);
     if (!w) return null;
     var amt = ck[0] ? Number(ck[0].amount) || 0 : (cnt === 0 ? w.first : cnt === 1 ? w.second : 0);
-    var kind = ck[0] ? (amt === 0 ? null : amt === w.first && amt !== w.second ? 0 : amt === w.second && amt !== w.first ? 1 : (cnt === 0 ? 0 : 1)) : (cnt === 0 ? 0 : cnt === 1 ? 1 : null);
+    var kind = ck[0] ? (ck[0].kind === 'first' ? 0 : ck[0].kind === 'second' ? 1 : null) : (cnt === 0 ? 0 : cnt === 1 ? 1 : null);
     if (amt <= 0 && ck[0]) { W.amt = 0; W.sel = false; return null; }
     if (kind == null) return null;
     wcss();
@@ -4754,14 +4755,14 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
   WS.WelcomeNote = WelcomeNote;
   function WelcomeAdmin() {
     var X = R(), D = X.useState(null), F = X.useState(null), m = X.useState(''), busy = X.useState(false);
-    function load() { return WS.rpc('admin_welcome_get').then(function (r) { if (!r) throw new Error('x'); D[1](r); F[1]({ first: r.first, second: r.second, min: r.min }); }).catch(function () { D[1](false); }); }
+    function load() { return WS.rpc('admin_welcome_get').then(function (r) { if (!r) throw new Error('x'); D[1](r); F[1]({ first: r.first, second: r.second, min: r.min, tp: r.test_phones || '' }); }).catch(function () { D[1](false); }); }
     X.useEffect(function () { load(); }, []);
     if (D[0] === null) return null;
     if (D[0] === false) return h('div', { className: 'lp-err' }, 'شغّل ملف welcome_discount.sql في Supabase لتفعيل خصم أول طلب');
     var d = D[0], f = F[0];
     function save(extra) {
       busy[1](true);
-      WS.rpc('admin_welcome_set', { p: Object.assign({ first: parseInt(f.first, 10) || 0, second: parseInt(f.second, 10) || 0, min: parseInt(f.min, 10) || 0 }, extra || {}) })
+      WS.rpc('admin_welcome_set', { p: Object.assign({ first: parseInt(f.first, 10) || 0, second: parseInt(f.second, 10) || 0, min: parseInt(f.min, 10) || 0, test_phones: String(f.tp || '') }, extra || {}) })
         .then(function (r) { D[1](r); m[1]('تم الحفظ'); setTimeout(function () { m[1](''); }, 2500); }).catch(function (e) { m[1](errT(e)); }).then(function () { busy[1](false); });
     }
     return h('div', { className: 'lp-card', style: { marginBottom: 12 } },
@@ -4770,6 +4771,7 @@ var LOGO_PIN = 'data:image/webp;base64,UklGRiYnAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQ
       h(Num, { label: 'خصم أول طلب (د.ع)', v: f.first, set: function (v) { F[1](Object.assign({}, f, { first: v })); } }),
       h(Num, { label: 'خصم ثاني طلب (د.ع)', v: f.second, set: function (v) { F[1](Object.assign({}, f, { second: v })); } }),
       h(Num, { label: 'أقل مجموع منتجات (0 = بلا حد)', v: f.min, set: function (v) { F[1](Object.assign({}, f, { min: v })); } }),
+      h('label', { className: 'lp-f' }, h('span', null, 'أرقام تجربة (تأخذ الخصم دائماً للاختبار، افصل بينها بفاصلة)'), h('input', { className: 'lp-in', value: f.tp, placeholder: '07712345678, 07811111111', onChange: function (e) { F[1](Object.assign({}, f, { tp: e.target.value })); } })),
       h('button', { type: 'button', className: 'btn sm', disabled: busy[0], onClick: function () { save(); } }, 'حفظ'),
       m[0] ? h('div', { className: 'lp-ok', style: { marginTop: 8 } }, m[0]) : null,
       h('div', { className: 'small muted', style: { marginTop: 8 } }, 'تم منح ' + num(d.given_count) + ' خصم بمجموع ' + money(d.given_total) + '. الخصم لمرة وحدة لكل رقم/عنوان، ولا يجتمع مع المنتجات المخفّضة أو النقاط.'));
