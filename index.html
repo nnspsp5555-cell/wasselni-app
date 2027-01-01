@@ -5081,4 +5081,25 @@ html body .wl-catrow{align-items:flex-start}
 html body .wl-bubl{min-height:30px}
 html body .tabbar{bottom:max(4px,env(safe-area-inset-bottom))!important;width:calc(100% - 16px)!important;border-radius:22px 22px 18px 18px!important;padding:4px 8px!important}
 html body .tab{padding:4px 2px!important}
-</style></body></html>
+
+/* restaurants */
+html body .wl-shop{flex:0 0 150px;border-radius:20px;box-shadow:0 4px 16px #3b241820;transition:transform .15s}
+html body .wl-shop:active{transform:scale(.97)}
+html body .wl-shop .pic{height:96px}
+html body .wl-shop .nm{color:var(--brown);font-weight:800;font-size:14px}
+html body .wl-shop .sub{color:var(--muted);font-weight:600}
+html body .wl-shop.grid{padding:10px;border-radius:20px}
+/* order status chips */
+html body .tag{border-radius:99px;font-weight:800;padding:3px 10px}
+html body .tag.st-new{background:#e0f0ff;color:#0b63b8}
+html body .tag.st-accepted{background:#e3f6e8;color:#12733a}
+html body .tag.st-preparing{background:#fff1d6;color:#a35a00}
+html body .tag.st-way{background:#ffe6d5;color:#c4510f}
+html body .tag.st-done{background:#d9f5e1;color:#0a7a3c}
+html body .tag.st-cancel{background:#fde8e8;color:#c62828}
+/* tracking */
+html body .wc-lm{background:var(--bg)}
+html body .wc-lm header{background:linear-gradient(135deg,#f26a1b,#ff9a4d);border-radius:0 0 22px 22px;box-shadow:0 6px 18px #f26a1b40}
+html body .wc-lm .wm{border-radius:22px 22px 0 0;overflow:hidden}
+</style><script>(function(){var M=[['قيد التجهيز','preparing'],['قيد التحضير','preparing'],['تم الاستلام','way'],['بالطريق','way'],['تم التسليم','done'],['مقبول','accepted'],['جديد','new'],['تعذّر','cancel'],['ملغي','cancel']];var t=0;function run(){t=0;try{document.querySelectorAll('.tag:not([data-st])').forEach(function(e){if(e.children.length)return;var x=(e.textContent||'').trim();for(var i=0;i<M.length;i++){if(x.indexOf(M[i][0])>=0&&x.length<22){e.classList.add('st-'+M[i][1]);e.setAttribute('data-st','1');return}}e.setAttribute('data-st','0')})}catch(_){}}
+try{new MutationObserver(function(){if(!t)t=setTimeout(run,250)}).observe(document.body,{childList:true,subtree:true})}catch(_){}})();</script></body></html>
