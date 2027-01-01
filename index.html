@@ -1570,10 +1570,10 @@
       c.enabled === false ? h('span', { key: 's', className: 'soon' }, 'جاري العمل') : null,
       (c.showName === false || !p.label) ? null : h('b', { key: 'n' }, p.label),
       c.discountPct ? h('span', { key: 'd', className: 'wl-dsc' }, 'خصم ' + c.discountPct + '%') : null];
-    if (p.round) { kids = kids.filter(function (k) { return !(k && k.type === 'b'); }); }
+    if (p.round) { kids = kids.filter(function (k) { return !(k && (k.type === 'b' || (k.props && /wl-dsc|soon/.test(k.props.className || '')))); }); }
     var tile = h(p.onClick ? 'button' : 'div', { className: 'wl-tile' + (p.round ? ' rd' : '') + (c.showName === false ? ' nl' : '') + (noimg ? ' ni' : '') + (c.enabled === false ? ' off' : ''), style: noimg ? Object.assign({ '--t': c.tint || '#e8590c' }, st) : st, onClick: p.onClick, 'aria-label': p.label }, kids);
     if (!p.round) return tile;
-    return h('div', { className: 'wl-bubw' }, tile, (c.showName === false || !p.label) ? null : h('span', { className: 'wl-bubl', onClick: p.onClick }, p.label));
+    return h('div', { className: 'wl-bubw' }, tile, c.discountPct ? h('span', { className: 'wl-bdsc' }, 'خصم ' + c.discountPct + '%') : null, !p.label ? null : h('span', { className: 'wl-bubl', onClick: p.onClick }, p.label));
   }
   function sibs(p, all) {
     if (!p || !p.groupName) return [p];
@@ -5075,4 +5075,10 @@ html body .card.sum .total{font-size:19px;font-weight:800;color:var(--brand-dark
 html body .btn.block:not(.ghost):not(.danger){border-radius:20px;padding:16px;font-size:17px;font-weight:800;background:linear-gradient(135deg,#f58a3b,var(--brand));box-shadow:0 8px 20px #f26a1b55;color:#fff;border:0}
 html body .btn.block:active{transform:scale(.98)}
 html body input,html body textarea{border-radius:14px}
+html body .wl-bubw{position:relative;padding-top:8px}
+html body .wl-bdsc{position:absolute;top:0;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap;z-index:3;box-shadow:0 2px 6px #dc262655;border:2px solid #fff}
+html body .wl-catrow{align-items:flex-start}
+html body .wl-bubl{min-height:30px}
+html body .tabbar{bottom:max(4px,env(safe-area-inset-bottom))!important;width:calc(100% - 16px)!important;border-radius:22px 22px 18px 18px!important;padding:4px 8px!important}
+html body .tab{padding:4px 2px!important}
 </style></body></html>
